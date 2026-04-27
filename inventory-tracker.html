@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Inventory">
+<title>Supply Inventory Tracker</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#ffffff;--bg2:#f5f5f5;--bg3:#eeeeee;
+    --text:#111111;--text2:#666666;--text3:#999999;
+    --border:1px solid #e0e0e0;--border-color:#e0e0e0;
+    --radius:14px;--radius-sm:8px;
+    --green:#2d7a3a;--green-bg:#eaf3de;--green-dot:#639922;
+    --yellow:#9a6e00;--yellow-bg:#fdf3dc;--yellow-dot:#ba7517;
+    --red:#a32d2d;--red-bg:#fcebeb;--red-dot:#e24b4a;
+    --accent:#111111;
+    --shadow:0 2px 8px rgba(0,0,0,0.08);
+  }
+  @media(prefers-color-scheme:dark){
+    :root{
+      --bg:#1c1c1e;--bg2:#2c2c2e;--bg3:#3a3a3c;
+      --text:#f2f2f7;--text2:#aeaeb2;--text3:#636366;
+      --border-color:#3a3a3c;--border:1px solid #3a3a3c;
+      --green:#4caf73;--green-bg:#1a2e1f;--green-dot:#4caf73;
+      --yellow:#f0b429;--yellow-bg:#2d2410;--yellow-dot:#f0b429;
+      --red:#e55;--red-bg:#2e1515;--red-dot:#e55;
+    }
+  }
+  html,body{height:100%;background:var(--bg2);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+  #app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg2)}
+
+  /* Header */
+  .header{background:var(--bg);border-bottom:var(--border);padding:16px 16px 0;position:sticky;top:0;z-index:50}
+  .header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+  .header h1{font-size:22px;font-weight:700;letter-spacing:-0.5px}
+  .add-btn{background:var(--accent);color:var(--bg);border:none;border-radius:20px;padding:7px 16px;font-size:14px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:4px}
+  .tabs{display:flex;gap:0}
+  .tab{flex:1;padding:10px 0;font-size:14px;font-weight:500;border:none;background:none;cursor:pointer;color:var(--text2);border-bottom:2px solid transparent;transition:all 0.2s}
+  .tab.active{color:var(--text);border-bottom-color:var(--text)}
+
+  /* Search */
+  .search-wrap{padding:12px 16px;background:var(--bg2)}
+  .search-wrap input{width:100%;background:var(--bg);border:var(--border);border-radius:10px;padding:9px 14px;font-size:15px;color:var(--text);outline:none}
+  .search-wrap input::placeholder{color:var(--text3)}
+  .search-wrap input:focus{border-color:var(--accent)}
+
+  /* Content */
+  .section{flex:1;padding:0 16px 100px}
+  .hidden{display:none!important}
+
+  /* Item card */
+  .item-card{background:var(--bg);border:var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;box-shadow:var(--shadow)}
+  .item-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .item-info{flex:1;min-width:0}
+  .item-num{font-size:11px;color:var(--text3);font-weight:500;letter-spacing:0.5px;text-transform:uppercase;margin-bottom:3px}
+  .item-name{font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+  .item-color-tag{display:inline-block;margin-top:4px;font-size:12px;color:var(--text2);background:var(--bg2);padding:2px 8px;border-radius:20px;border:var(--border)}
+  .edit-btn{padding:5px 12px;font-size:12px;font-weight:500;border:var(--border);border-radius:20px;background:none;cursor:pointer;color:var(--text2);flex-shrink:0}
+  .item-bottom{display:flex;align-items:center;justify-content:space-between}
+  .status-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;font-size:13px;font-weight:600;border:none;cursor:default}
+  .status-pill .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+  .in-stock{background:var(--green-bg);color:var(--green)}.in-stock .dot{background:var(--green-dot)}
+  .low-stock{background:var(--yellow-bg);color:var(--yellow)}.low-stock .dot{background:var(--yellow-dot)}
+  .out-stock{background:var(--red-bg);color:var(--red)}.out-stock .dot{background:var(--red-dot)}
+  .qty-ctrl{display:flex;align-items:center;gap:8px}
+  .qty-btn{width:32px;height:32px;border:var(--border);border-radius:50%;background:var(--bg2);font-size:18px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text);font-weight:400;transition:background 0.15s}
+  .qty-btn:active{background:var(--bg3)}
+  .qty-num{font-size:16px;font-weight:700;min-width:28px;text-align:center;color:var(--text)}
+
+  /* Empty state */
+  .empty{text-align:center;padding:60px 20px;color:var(--text3);font-size:15px}
+  .empty-icon{font-size:40px;margin-bottom:12px}
+
+  /* Stats bar */
+  .stats-bar{display:flex;gap:8px;padding:0 16px 12px;background:var(--bg2)}
+  .stat{flex:1;background:var(--bg);border:var(--border);border-radius:var(--radius-sm);padding:10px;text-align:center}
+  .stat-num{font-size:20px;font-weight:700;color:var(--text)}
+  .stat-label{font-size:10px;color:var(--text3);font-weight:500;text-transform:uppercase;letter-spacing:0.5px;margin-top:2px}
+
+  /* Order tab */
+  .order-filter{display:flex;gap:8px;padding:12px 16px;background:var(--bg2)}
+  .filter-btn{flex:1;padding:9px;font-size:13px;font-weight:600;border-radius:var(--radius-sm);cursor:pointer;border:var(--border);background:var(--bg);color:var(--text2);transition:all 0.2s}
+  .filter-btn.f-red{background:var(--red-bg);color:var(--red);border-color:var(--red-dot)}
+  .filter-btn.f-yellow{background:var(--yellow-bg);color:var(--yellow);border-color:var(--yellow-dot)}
+  .order-card{background:var(--bg);border:var(--border);border-radius:var(--radius);padding:14px;margin-bottom:10px;box-shadow:var(--shadow);display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .order-left{flex:1;min-width:0}
+  .order-name{font-size:15px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .reorder-btn{padding:7px 14px;font-size:12px;font-weight:600;border-radius:20px;cursor:pointer;border:var(--border);background:var(--bg2);color:var(--text);white-space:nowrap;flex-shrink:0;transition:background 0.15s}
+  .reorder-btn:active{background:var(--bg3)}
+
+  /* Modal */
+  .overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:200;display:flex;align-items:flex-end;animation:fadeIn 0.2s}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .modal{background:var(--bg);border-radius:20px 20px 0 0;padding:20px 20px 40px;width:100%;max-height:90vh;overflow-y:auto;animation:slideUp 0.25s cubic-bezier(.4,0,.2,1)}
+  @keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+  .modal-handle{width:36px;height:4px;background:var(--bg3);border-radius:2px;margin:0 auto 18px}
+  .modal-title{font-size:18px;font-weight:700;margin-bottom:18px;color:var(--text)}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;font-weight:600;color:var(--text2);margin-bottom:6px;text-transform:uppercase;letter-spacing:0.5px}
+  .field input{width:100%;background:var(--bg2);border:var(--border);border-radius:10px;padding:11px 14px;font-size:16px;color:var(--text);outline:none;transition:border-color 0.15s}
+  .field input:focus{border-color:var(--accent)}
+  .modal-btns{display:flex;gap:8px;margin-top:20px}
+  .modal-btns button{flex:1;padding:13px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:opacity 0.15s}
+  .modal-btns button:active{opacity:0.7}
+  .btn-primary{background:var(--accent);color:var(--bg);border:none}
+  .btn-cancel{background:var(--bg2);border:var(--border);color:var(--text)}
+  .btn-delete{background:var(--red-bg);color:var(--red);border:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="header-top">
+      <h1>Inventory</h1>
+      <button class="add-btn" onclick="openModal()">+ Add Item</button>
+    </div>
+    <div class="tabs">
+      <button class="tab active" id="tab-inv-btn" onclick="showTab('inventory')">Stock</button>
+      <button class="tab" id="tab-ord-btn" onclick="showTab('orders')">Reorder</button>
+    </div>
+  </div>
+
+  <!-- Inventory Tab -->
+  <div id="tab-inventory">
+    <div class="search-wrap">
+      <input type="search" id="search" placeholder="Search by name, item #, color..." oninput="renderItems()">
+    </div>
+    <div class="stats-bar" id="stats-bar"></div>
+    <div class="section" id="items-list"></div>
+  </div>
+
+  <!-- Orders Tab -->
+  <div id="tab-orders" class="hidden">
+    <div class="order-filter">
+      <button class="filter-btn f-red" id="f-out" onclick="setFilter('out')">Out of stock</button>
+      <button class="filter-btn" id="f-low" onclick="setFilter('low')">Low stock</button>
+    </div>
+    <div class="section" id="order-list"></div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="overlay hidden" id="overlay" onclick="closeModalOutside(event)">
+  <div class="modal" id="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-title">Add Item</div>
+    <div class="field"><label>Item #</label><input id="f-num" placeholder="e.g. SKU-001" autocomplete="off"></div>
+    <div class="field"><label>Product Name *</label><input id="f-name" placeholder="Product name" autocomplete="off"></div>
+    <div class="field"><label>Color (optional)</label><input id="f-color" placeholder="e.g. Red, Blue, Black..." autocomplete="off"></div>
+    <div class="field"><label>Quantity on Hand</label><input id="f-qty" type="number" min="0" value="0" inputmode="numeric"></div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-delete hidden" id="del-btn" onclick="deleteItem()">Delete</button>
+      <button class="btn-primary" onclick="saveItem()">Save</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'supply_inventory_v1';
+let items = [];
+let editId = null;
+let orderFilter = 'out';
+
+function load() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) items = JSON.parse(raw);
+  } catch(e) { items = []; }
+  if (!items.length) items = getSampleData();
+  render();
+}
+
+function save() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch(e) {}
+}
+
+function getSampleData() {
+  return [
+    {id:1,num:'SKU-001',name:'Copy Paper',color:'White',qty:12},
+    {id:2,num:'SKU-002',name:'Black Ink Cartridge',color:'Black',qty:1},
+    {id:3,num:'SKU-003',name:'Staples Box',color:'',qty:0},
+    {id:4,num:'SKU-004',name:'Sticky Notes',color:'Yellow',qty:5},
+  ];
+}
+
+function getStatus(qty) {
+  if (qty > 1) return 'in';
+  if (qty === 1) return 'low';
+  return 'out';
+}
+function statusClass(qty) {
+  return {in:'in-stock',low:'low-stock',out:'out-stock'}[getStatus(qty)];
+}
+function statusLabel(qty) {
+  return {in:'In Stock',low:'Low Stock',out:'Out of Stock'}[getStatus(qty)];
+}
+
+function renderStats() {
+  const total = items.length;
+  const outCount = items.filter(i=>i.qty<1).length;
+  const lowCount = items.filter(i=>i.qty===1).length;
+  document.getElementById('stats-bar').innerHTML = `
+    <div class="stat"><div class="stat-num">${total}</div><div class="stat-label">Total Items</div></div>
+    <div class="stat" style="border-color:var(--yellow-dot)"><div class="stat-num" style="color:var(--yellow)">${lowCount}</div><div class="stat-label">Low Stock</div></div>
+    <div class="stat" style="border-color:var(--red-dot)"><div class="stat-num" style="color:var(--red)">${outCount}</div><div class="stat-label">Out of Stock</div></div>
+  `;
+}
+
+function renderItems() {
+  const q = (document.getElementById('search').value||'').toLowerCase();
+  const list = document.getElementById('items-list');
+  const filtered = items.filter(i =>
+    i.name.toLowerCase().includes(q) ||
+    (i.num||'').toLowerCase().includes(q) ||
+    (i.color||'').toLowerCase().includes(q)
+  );
+  if (!filtered.length) {
+    list.innerHTML = `<div class="empty"><div class="empty-icon">📦</div>${q?'No items match your search':'No items yet. Tap + Add Item to get started.'}</div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(item => `
+    <div class="item-card">
+      <div class="item-top">
+        <div class="item-info">
+          <div class="item-num">${item.num||'—'}</div>
+          <div class="item-name">${esc(item.name)}</div>
+          ${item.color?`<span class="item-color-tag">${esc(item.color)}</span>`:''}
+        </div>
+        <button class="edit-btn" onclick="openModal(${item.id})">Edit</button>
+      </div>
+      <div class="item-bottom">
+        <span class="status-pill ${statusClass(item.qty)}"><span class="dot"></span>${statusLabel(item.qty)}</span>
+        <div class="qty-ctrl">
+          <button class="qty-btn" onclick="changeQty(${item.id},-1)">−</button>
+          <span class="qty-num">${item.qty}</span>
+          <button class="qty-btn" onclick="changeQty(${item.id},1)">+</button>
+        </div>
+      </div>
+    </div>`).join('');
+}
+
+function renderOrders() {
+  const list = document.getElementById('order-list');
+  const filtered = orderFilter==='out'
+    ? items.filter(i=>i.qty<1)
+    : items.filter(i=>i.qty<=1);
+  if (!filtered.length) {
+    const msg = orderFilter==='out' ? 'No out-of-stock items' : 'No low or out-of-stock items';
+    list.innerHTML = `<div class="empty"><div class="empty-icon">✅</div>${msg}</div>`;
+    return;
+  }
+  list.innerHTML = filtered.map(item => `
+    <div class="order-card">
+      <div class="order-left">
+        <div class="item-num">${item.num||'—'}</div>
+        <div class="order-name">${esc(item.name)}</div>
+        ${item.color?`<div style="font-size:12px;color:var(--text3);margin-top:2px">${esc(item.color)}</div>`:''}
+        <span class="status-pill ${statusClass(item.qty)}" style="margin-top:6px;font-size:12px;padding:4px 10px"><span class="dot"></span>${statusLabel(item.qty)}</span>
+      </div>
+      <button class="reorder-btn" onclick="markReordered(${item.id})">Mark<br>Reordered</button>
+    </div>`).join('');
+}
+
+function render() { renderStats(); renderItems(); renderOrders(); }
+
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function changeQty(id, delta) {
+  const item = items.find(i=>i.id===id);
+  if (!item) return;
+  item.qty = Math.max(0, item.qty + delta);
+  save(); render();
+}
+
+function markReordered(id) {
+  const item = items.find(i=>i.id===id);
+  if (!item) return;
+  item.qty = Math.max(1, item.qty + 1);
+  save(); render();
+}
+
+function setFilter(f) {
+  orderFilter = f;
+  document.getElementById('f-out').className = 'filter-btn' + (f==='out'?' f-red':'');
+  document.getElementById('f-low').className = 'filter-btn' + (f==='low'?' f-yellow':'');
+  renderOrders();
+}
+
+function showTab(t) {
+  document.getElementById('tab-inventory').classList.toggle('hidden', t!=='inventory');
+  document.getElementById('tab-orders').classList.toggle('hidden', t!=='orders');
+  document.getElementById('tab-inv-btn').classList.toggle('active', t==='inventory');
+  document.getElementById('tab-ord-btn').classList.toggle('active', t==='orders');
+}
+
+function openModal(id) {
+  editId = id||null;
+  const item = id ? items.find(i=>i.id===id) : null;
+  document.getElementById('modal-title').textContent = item ? 'Edit Item' : 'Add Item';
+  document.getElementById('f-num').value = item ? item.num : '';
+  document.getElementById('f-name').value = item ? item.name : '';
+  document.getElementById('f-color').value = item ? (item.color||'') : '';
+  document.getElementById('f-qty').value = item ? item.qty : 0;
+  document.getElementById('del-btn').classList.toggle('hidden', !item);
+  document.getElementById('overlay').classList.remove('hidden');
+  setTimeout(()=>document.getElementById(item?'f-num':'f-name').focus(), 300);
+}
+
+function closeModal() {
+  document.getElementById('overlay').classList.add('hidden');
+  editId = null;
+}
+function closeModalOutside(e) { if(e.target.id==='overlay') closeModal(); }
+
+function saveItem() {
+  const num = document.getElementById('f-num').value.trim();
+  const name = document.getElementById('f-name').value.trim();
+  const color = document.getElementById('f-color').value.trim();
+  const qty = Math.max(0, parseInt(document.getElementById('f-qty').value)||0);
+  if (!name) { document.getElementById('f-name').focus(); return; }
+  if (editId) {
+    const item = items.find(i=>i.id===editId);
+    if (item) Object.assign(item, {num, name, color, qty});
+  } else {
+    const maxId = items.reduce((m,i)=>Math.max(m,i.id),0);
+    items.push({id:maxId+1, num, name, color, qty});
+  }
+  save(); render(); closeModal();
+}
+
+function deleteItem() {
+  if (!editId) return;
+  if (!confirm('Delete this item?')) return;
+  items = items.filter(i=>i.id!==editId);
+  save(); render(); closeModal();
+}
+
+load();
+</script>
+</body>
+</html>
